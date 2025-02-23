@@ -12,20 +12,25 @@ fn main() {
         let mut input = String::new();
         stdin.read_line(&mut input).unwrap();
         input = input.trim().to_string();
+        if input.eq("exit 0") {
+            return;
+        }
         let mut input_list = input.split(' ').collect::<Vec<&str>>();
         input_list = input_list
             .iter()
             .filter(|&&s| !s.is_empty())
             .copied()
             .collect::<Vec<&str>>();
-        if let Some(&first_word) = input_list.get(0) {
-            if first_word.eq("echo") {
+        match input_list.get(0) {
+            Some(&"echo") => {
                 let output = input_list[1..].to_vec().join(" ");
                 println!("{}", output);
-            } else if input.eq("exit 0") {
-                return;
-            } else {
+            }
+            Some(&first_word) => {
                 println!("{}: command not found", first_word);
+            }
+            _ => {
+                println!("Enter a command");
             }
         }
     }
