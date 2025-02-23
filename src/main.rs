@@ -1,4 +1,5 @@
 use pathsearch::find_executable_in_path;
+use std::env;
 use std::io::{self, Write};
 use std::process::Command;
 const VALID_COMMANDS: [&str; 3] = ["type", "echo", "exit"];
@@ -14,6 +15,13 @@ fn type_prompt(command: &str) {
         println!("{} is {}", command, path.display());
     } else {
         println!("{}: not found", command);
+    }
+}
+
+fn pwd_prompt() {
+    match env::current_exe() {
+        Ok(exe_path) => println!("{}", exe_path.display()),
+        Err(_) => println!("couldn't find the path"),
     }
 }
 
@@ -52,6 +60,7 @@ fn match_command(input: Vec<&str>) {
     match command {
         Some(&"echo") => echo_prompt(&remaining),
         Some(&"type") => type_prompt(&remaining),
+        Some(&"pwd") => pwd_prompt(),
         Some(&head) => executable_prompt(&head, &remaining),
         _ => invalid_prompt(&remaining),
     }
