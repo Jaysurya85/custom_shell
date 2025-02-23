@@ -24,7 +24,7 @@ fn executable_prompt(command: &str, argument_str: &str) {
             .args(&arguments)
             .output()
             .expect("Failed to execute the command");
-        println!("{:?}", output.stdout.as_slice());
+        println!("{:?}", String::from_utf8_lossy(output.stdout.as_slice()));
         // println!(
         //     "Program was passed {} args (including program name).",
         //     arguments.len() + 1
