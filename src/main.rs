@@ -20,10 +20,11 @@ fn type_prompt(command: &str) {
 fn executable_prompt(command: &str, argument_str: &str) {
     if let Some(_path) = find_executable_in_path(&command) {
         let arguments = argument_str.split_whitespace().collect::<Vec<_>>();
-        let _output = Command::new(command)
+        let output = Command::new(command)
             .args(&arguments)
             .output()
             .expect("Failed to execute the command");
+        println!("{:?}", output.stdout.as_slice());
         // println!(
         //     "Program was passed {} args (including program name).",
         //     arguments.len() + 1
