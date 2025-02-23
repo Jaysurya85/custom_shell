@@ -20,7 +20,7 @@ fn executable_prompt(command: &str, arguments: &str) {
     if let Some(_path) = find_executable_in_path(&command) {
         println!(
             "Program was passed {} args (including program name).",
-            arguments.split_whitespace().collect::<Vec<_>>().len() - 1
+            arguments.split_whitespace().collect::<Vec<_>>().len() + 1
         );
     } else {
         println!("{}: not found", command);
