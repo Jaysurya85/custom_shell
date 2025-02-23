@@ -6,6 +6,7 @@ enum InternalCommand {
     Type,
     Echo,
     Pwd,
+    Exit,
     Executable,
 }
 
@@ -15,6 +16,7 @@ impl From<&str> for InternalCommand {
             "type" => InternalCommand::Type,
             "echo" => InternalCommand::Echo,
             "pwd" => InternalCommand::Pwd,
+            "exit 0" => InternalCommand::Exit,
             _ => InternalCommand::Executable,
         }
     }
@@ -27,7 +29,10 @@ fn echo_prompt(message: &str) {
 fn type_prompt(command_str: &str) {
     let command: InternalCommand = command_str.into();
     match command {
-        InternalCommand::Echo | InternalCommand::Type | InternalCommand::Pwd => {
+        InternalCommand::Echo
+        | InternalCommand::Type
+        | InternalCommand::Pwd
+        | InternalCommand::Exit => {
             println!("{} is a shell builtin", command_str)
         }
         InternalCommand::Executable => {
@@ -71,6 +76,7 @@ fn match_command(input: Vec<&str>) {
             InternalCommand::Echo => echo_prompt(&remaining),
             InternalCommand::Type => type_prompt(&remaining),
             InternalCommand::Pwd => pwd_prompt(),
+            InternalCommand::Exit => (),
             InternalCommand::Executable => executable_prompt(&command_str, &remaining),
         }
     }
