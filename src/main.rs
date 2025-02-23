@@ -29,7 +29,7 @@ fn main() {
             Some(&"type") => {
                 let output = filtered_input_list[1..].to_vec().join(" ");
                 if valid_commands.contains(&output.as_str()) {
-                    println!("{}: is a shell builtin", output);
+                    println!("{} is a shell builtin", output);
                 } else {
                     println!("{}: not found", output);
                 }
