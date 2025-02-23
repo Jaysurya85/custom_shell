@@ -1,5 +1,6 @@
 use pathsearch::find_executable_in_path;
 use std::io::{self, Write};
+use std::process::Command;
 const VALID_COMMANDS: [&str; 3] = ["type", "echo", "exit"];
 
 fn echo_prompt(message: &str) {
@@ -16,12 +17,21 @@ fn type_prompt(command: &str) {
     }
 }
 
-fn executable_prompt(command: &str, arguments: &str) {
+fn executable_prompt(command: &str, argument_str: &str) {
     if let Some(_path) = find_executable_in_path(&command) {
-        println!(
-            "Program was passed {} args (including program name).",
-            arguments.split_whitespace().collect::<Vec<_>>().len() + 1
-        );
+        let arguments = argument_str.split_whitespace().collect::<Vec<_>>();
+        let _output = Command::new(command)
+            .args(&arguments)
+            .output()
+            .expect("Failed to execute the command");
+        // println!(
+        //     "Program was passed {} args (including program name).",
+        //     arguments.len() + 1
+        // );
+        // println!("Arg #0 (program name): {}", command);
+        // for (index, argument) in arguments.iter().enumerate() {
+        //     println!("Arg #{}: {}", index + 1, argument);
+        // }
     } else {
         println!("{}: not found", command);
     }
