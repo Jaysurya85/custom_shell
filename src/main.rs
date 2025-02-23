@@ -16,7 +16,7 @@ impl From<&str> for InternalCommand {
             "type" => InternalCommand::Type,
             "echo" => InternalCommand::Echo,
             "pwd" => InternalCommand::Pwd,
-            "exit 0" => InternalCommand::Exit,
+            "exit" => InternalCommand::Exit,
             _ => InternalCommand::Executable,
         }
     }
