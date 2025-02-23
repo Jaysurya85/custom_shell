@@ -1,44 +1,60 @@
 use pathsearch::find_executable_in_path;
 use std::io::{self, Write};
+const VALID_COMMANDS: [&str; 3] = ["type", "echo", "exit"];
+
+fn echo_prompt(message: &str) {
+    println!("{}", message);
+}
+
+fn type_prompt(command: &str) {
+    if VALID_COMMANDS.contains(&command) {
+        println!("{} is a shell builtin", command);
+    } else if let Some(path) = find_executable_in_path(&command) {
+        println!("{} is {}", command, path.display());
+    } else {
+        println!("{}: not found", command);
+    }
+}
+
+fn executable_prompt(command: &str, arguments: &str) {
+    if let Some(_path) = find_executable_in_path(&command) {
+        println!(
+            "Program was passed {} args (including program name).",
+            arguments.split_whitespace().collect::<Vec<_>>().len() - 1
+        );
+    } else {
+        println!("{}: not found", command);
+    }
+}
+
+fn invalid_prompt(command: &str) {
+    println!("{}: command not found", command);
+}
+
+fn match_command(input: Vec<&str>) {
+    let command = input.get(0);
+    let remaining = input[1..].to_vec().join(" ");
+
+    match command {
+        Some(&"echo") => echo_prompt(&remaining),
+        Some(&"type") => type_prompt(&remaining),
+        Some(&head) => executable_prompt(&head, &remaining),
+        _ => invalid_prompt(&remaining),
+    }
+}
 
 fn main() {
-    let valid_commands = ["type", "echo", "exit"];
     loop {
         print!("$ ");
         io::stdout().flush().unwrap();
-
         let stdin = io::stdin();
         let mut input = String::new();
         stdin.read_line(&mut input).unwrap();
         input = input.trim().to_string();
+        let input_list = input.split_whitespace().collect();
         if input.eq("exit 0") {
             return;
         }
-        let input_list = input.split(' ').collect::<Vec<&str>>();
-        let filtered_input_list = input_list
-            .iter()
-            .filter(|&&s| !s.is_empty())
-            .copied()
-            .collect::<Vec<&str>>();
-
-        let head = filtered_input_list.get(0);
-        let tail = filtered_input_list[1..].to_vec().join(" ");
-
-        match head {
-            Some(&"echo") => println!("{}", tail),
-            Some(&"type") => {
-                if valid_commands.contains(&tail.as_str()) {
-                    println!("{} is a shell builtin", tail);
-                } else if let Some(path) = find_executable_in_path(&tail) {
-                    println!("{} is {}", tail, path.display());
-                } else {
-                    println!("{}: not found", tail);
-                }
-            }
-            Some(&head) => println!("{}: command not found", head),
-            _ => {
-                println!("Enter a command");
-            }
-        }
+        match_command(input_list);
     }
 }
