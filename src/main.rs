@@ -41,7 +41,7 @@ fn type_prompt(command_str: &str) {
 }
 
 fn pwd_prompt() {
-    match env::current_exe() {
+    match env::current_dir() {
         Ok(exe_path) => println!("{}", exe_path.display()),
         Err(_) => println!("couldn't find the path"),
     }
