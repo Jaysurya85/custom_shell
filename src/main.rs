@@ -1,7 +1,8 @@
-#[allow(unused_imports)]
+use pathsearch::find_executable_in_path;
 use std::io::{self, Write};
 
 fn main() {
+    let valid_commands = ["type", "echo", "exit"];
     loop {
         print!("$ ");
         io::stdout().flush().unwrap();
@@ -20,23 +21,21 @@ fn main() {
             .copied()
             .collect::<Vec<&str>>();
 
-        let valid_commands = ["type", "echo", "exit"];
-        match filtered_input_list.get(0) {
-            Some(&"echo") => {
-                let output = filtered_input_list[1..].to_vec().join(" ");
-                println!("{}", output);
-            }
+        let head = filtered_input_list.get(0);
+        let tail = filtered_input_list[1..].to_vec().join(" ");
+
+        match head {
+            Some(&"echo") => println!("{}", tail),
             Some(&"type") => {
-                let output = filtered_input_list[1..].to_vec().join(" ");
-                if valid_commands.contains(&output.as_str()) {
-                    println!("{} is a shell builtin", output);
+                if valid_commands.contains(&tail.as_str()) {
+                    println!("{} is a shell builtin", tail);
+                } else if let Some(path) = find_executable_in_path(&tail) {
+                    println!("{} is {}", tail, path.display());
                 } else {
-                    println!("{}: not found", output);
+                    println!("{}: not found", tail);
                 }
             }
-            Some(&first_word) => {
-                println!("{}: command not found", first_word);
-            }
+            Some(&head) => println!("{}: command not found", head),
             _ => {
                 println!("Enter a command");
             }
