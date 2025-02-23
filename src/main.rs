@@ -12,6 +12,9 @@ fn main() {
         let mut input = String::new();
         stdin.read_line(&mut input).unwrap();
         input = input.trim().to_string();
+        if input.eq("exit 0") {
+            return;
+        }
         println!("{}: command not found", input);
     }
 }
