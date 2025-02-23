@@ -2,19 +2,41 @@ use pathsearch::find_executable_in_path;
 use std::env;
 use std::io::{self, Write};
 use std::process::Command;
-const VALID_COMMANDS: [&str; 3] = ["type", "echo", "exit"];
+enum InternalCommand {
+    Type,
+    Echo,
+    Pwd,
+    Executable,
+}
+
+impl From<&str> for InternalCommand {
+    fn from(value: &str) -> Self {
+        match value {
+            "type" => InternalCommand::Type,
+            "echo" => InternalCommand::Echo,
+            "pwd" => InternalCommand::Pwd,
+            _ => InternalCommand::Executable,
+        }
+    }
+}
 
 fn echo_prompt(message: &str) {
     println!("{}", message);
 }
 
-fn type_prompt(command: &str) {
-    if VALID_COMMANDS.contains(&command) {
-        println!("{} is a shell builtin", command);
-    } else if let Some(path) = find_executable_in_path(&command) {
-        println!("{} is {}", command, path.display());
-    } else {
-        println!("{}: not found", command);
+fn type_prompt(command_str: &str) {
+    let command: InternalCommand = command_str.into();
+    match command {
+        InternalCommand::Echo | InternalCommand::Type | InternalCommand::Pwd => {
+            println!("{} is a shell builtin", command_str)
+        }
+        InternalCommand::Executable => {
+            if let Some(path) = find_executable_in_path(&command_str) {
+                println!("{} is {}", command_str, path.display());
+            } else {
+                println!("{}: not found", command_str);
+            }
+        }
     }
 }
 
@@ -36,33 +58,21 @@ fn executable_prompt(command: &str, argument_str: &str) {
         for line in output_string.lines() {
             println!("{}", line);
         }
-        // println!(
-        //     "Program was passed {} args (including program name).",
-        //     arguments.len() + 1
-        // );
-        // println!("Arg #0 (program name): {}", command);
-        // for (index, argument) in arguments.iter().enumerate() {
-        //     println!("Arg #{}: {}", index + 1, argument);
-        // }
     } else {
         println!("{}: not found", command);
     }
 }
 
-fn invalid_prompt(command: &str) {
-    println!("{}: command not found", command);
-}
-
 fn match_command(input: Vec<&str>) {
-    let command = input.get(0);
-    let remaining = input[1..].to_vec().join(" ");
-
-    match command {
-        Some(&"echo") => echo_prompt(&remaining),
-        Some(&"type") => type_prompt(&remaining),
-        Some(&"pwd") => pwd_prompt(),
-        Some(&head) => executable_prompt(&head, &remaining),
-        _ => invalid_prompt(&remaining),
+    if let Some(&command_str) = input.get(0) {
+        let remaining = input[1..].to_vec().join(" ");
+        let command: InternalCommand = command_str.into();
+        match command {
+            InternalCommand::Echo => echo_prompt(&remaining),
+            InternalCommand::Type => type_prompt(&remaining),
+            InternalCommand::Pwd => pwd_prompt(),
+            InternalCommand::Executable => executable_prompt(&command_str, &remaining),
+        }
     }
 }
 
