@@ -16,11 +16,14 @@ enum InternalCommand {
 enum PathType {
     Absolute,
     Relative,
+    Home,
 }
 
 impl From<&PathBuf> for PathType {
     fn from(value: &PathBuf) -> Self {
-        if value.is_absolute() {
+        if value.as_os_str() == "~" {
+            PathType::Home
+        } else if value.is_absolute() {
             PathType::Absolute
         } else if value.is_relative() {
             PathType::Relative
@@ -104,12 +107,19 @@ fn cd_absolute_prompt(path: &PathBuf) {
     }
 }
 
+fn cd_home_prompt() {
+    if let Ok(home) = env::var("HOME") {
+        set_current_dri(&PathBuf::from(home));
+    }
+}
+
 fn cd_prompt(path_str: &str) {
     let path = PathBuf::from(path_str);
     let path_type: PathType = (&path).into();
     match path_type {
         PathType::Absolute => cd_absolute_prompt(&path),
         PathType::Relative => cd_relative_prompt(&path),
+        PathType::Home => cd_home_prompt(),
     }
 }
 
