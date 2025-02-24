@@ -83,6 +83,22 @@ fn type_prompt(command_str: &str) {
     }
 }
 
+fn executable_prompt(command: &str, argument_str: &str) {
+    if let Some(path) = find_executable_in_path(&command) {
+        println!("path for {} is {}", command, path.display());
+        let arguments = argument_str.split_whitespace().collect::<Vec<_>>();
+        let output = Command::new(command)
+            .args(&arguments)
+            .output()
+            .expect("Failed to execute the command");
+        let output_string = String::from_utf8_lossy(output.stdout.as_slice());
+        for line in output_string.lines() {
+            println!("{}", line);
+        }
+    } else {
+        println!("{}: not found", command);
+    }
+}
 fn pwd_prompt() {
     println!("{}", get_current_dri())
 }
@@ -120,22 +136,6 @@ fn cd_prompt(path_str: &str) {
         PathType::Absolute => cd_absolute_prompt(&path),
         PathType::Relative => cd_relative_prompt(&path),
         PathType::Home => cd_home_prompt(),
-    }
-}
-
-fn executable_prompt(command: &str, argument_str: &str) {
-    if let Some(_path) = find_executable_in_path(&command) {
-        let arguments = argument_str.split_whitespace().collect::<Vec<_>>();
-        let output = Command::new(command)
-            .args(&arguments)
-            .output()
-            .expect("Failed to execute the command");
-        let output_string = String::from_utf8_lossy(output.stdout.as_slice());
-        for line in output_string.lines() {
-            println!("{}", line);
-        }
-    } else {
-        println!("{}: not found", command);
     }
 }
 
