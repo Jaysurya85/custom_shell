@@ -1,13 +1,35 @@
+use once_cell::sync::Lazy;
 use pathsearch::find_executable_in_path;
 use std::env;
 use std::io::{self, Write};
+use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::Mutex;
+
 enum InternalCommand {
     Type,
     Echo,
     Pwd,
     Exit,
+    Cd,
     Executable,
+}
+
+enum PathType {
+    Absolute,
+    Relative,
+}
+
+impl From<&PathBuf> for PathType {
+    fn from(value: &PathBuf) -> Self {
+        if value.is_absolute() {
+            PathType::Absolute
+        } else if value.is_relative() {
+            PathType::Relative
+        } else {
+            panic!("Invalid Type");
+        }
+    }
 }
 
 impl From<&str> for InternalCommand {
@@ -16,9 +38,33 @@ impl From<&str> for InternalCommand {
             "type" => InternalCommand::Type,
             "echo" => InternalCommand::Echo,
             "pwd" => InternalCommand::Pwd,
+            "cd" => InternalCommand::Cd,
             "exit" => InternalCommand::Exit,
             _ => InternalCommand::Executable,
         }
+    }
+}
+
+static mut CURRENT_DRI: Lazy<Mutex<PathBuf>> = Lazy::new(|| Mutex::new(PathBuf::from("")));
+
+fn get_current_dri() -> String {
+    unsafe { CURRENT_DRI.lock().unwrap().display().to_string() }
+}
+
+fn set_current_dri(dri_path: Option<&PathBuf>) {
+    match dri_path {
+        Some(dir_path) => {
+            let mut path = unsafe { CURRENT_DRI.lock().unwrap() };
+            *path = PathBuf::from(dir_path);
+        }
+        None => match env::current_dir() {
+            Ok(dir) => {
+                let dir_string = dir.display().to_string();
+                let mut path = unsafe { CURRENT_DRI.lock().unwrap() };
+                *path = PathBuf::from(dir_string);
+            }
+            Err(_) => panic!("Couldn't find the path"),
+        },
     }
 }
 
@@ -32,6 +78,7 @@ fn type_prompt(command_str: &str) {
         InternalCommand::Echo
         | InternalCommand::Type
         | InternalCommand::Pwd
+        | InternalCommand::Cd
         | InternalCommand::Exit => {
             println!("{} is a shell builtin", command_str)
         }
@@ -46,9 +93,26 @@ fn type_prompt(command_str: &str) {
 }
 
 fn pwd_prompt() {
-    match env::current_dir() {
-        Ok(exe_path) => println!("{}", exe_path.display()),
-        Err(_) => println!("couldn't find the path"),
+    println!("{}", get_current_dri())
+}
+
+fn cd_relative_prompt() {
+    todo!()
+}
+
+fn cd_absolute_prompt(path: &PathBuf) {
+    if path.is_dir() {
+        set_current_dri(Some(path));
+    }
+    println!("cd: {}: No such file or directory", path.display());
+}
+
+fn cd_prompt(path_str: &str) {
+    let path = PathBuf::from(path_str);
+    let path_type: PathType = (&path).into();
+    match path_type {
+        PathType::Absolute => cd_absolute_prompt(&path),
+        PathType::Relative => cd_relative_prompt(),
     }
 }
 
@@ -76,6 +140,7 @@ fn match_command(input: Vec<&str>) {
             InternalCommand::Echo => echo_prompt(&remaining),
             InternalCommand::Type => type_prompt(&remaining),
             InternalCommand::Pwd => pwd_prompt(),
+            InternalCommand::Cd => cd_prompt(&remaining),
             InternalCommand::Exit => (),
             InternalCommand::Executable => executable_prompt(&command_str, &remaining),
         }
@@ -83,6 +148,7 @@ fn match_command(input: Vec<&str>) {
 }
 
 fn main() {
+    set_current_dri(None);
     loop {
         print!("$ ");
         io::stdout().flush().unwrap();
