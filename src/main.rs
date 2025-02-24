@@ -1,10 +1,8 @@
-use once_cell::sync::Lazy;
 use pathsearch::find_executable_in_path;
 use std::env;
 use std::io::{self, Write};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
-use std::sync::Mutex;
 
 enum InternalCommand {
     Type,
@@ -45,26 +43,16 @@ impl From<&str> for InternalCommand {
     }
 }
 
-static mut CURRENT_DRI: Lazy<Mutex<PathBuf>> = Lazy::new(|| Mutex::new(PathBuf::from("")));
-
 fn get_current_dri() -> String {
-    unsafe { CURRENT_DRI.lock().unwrap().display().to_string() }
+    match env::current_dir() {
+        Ok(dir) => dir.display().to_string(),
+        Err(_) => panic!("Couldn't find the path"),
+    }
 }
 
-fn set_current_dri(dri_path: Option<&PathBuf>) {
-    match dri_path {
-        Some(dir_path) => {
-            let mut path = unsafe { CURRENT_DRI.lock().unwrap() };
-            *path = PathBuf::from(dir_path);
-        }
-        None => match env::current_dir() {
-            Ok(dir) => {
-                let dir_string = dir.display().to_string();
-                let mut path = unsafe { CURRENT_DRI.lock().unwrap() };
-                *path = PathBuf::from(dir_string);
-            }
-            Err(_) => panic!("Couldn't find the path"),
-        },
+fn set_current_dri(dri_path: &PathBuf) {
+    if env::set_current_dir(dri_path).is_err() {
+        println!("cd: {}: No such file or directory", dri_path.display());
     }
 }
 
@@ -96,13 +84,19 @@ fn pwd_prompt() {
     println!("{}", get_current_dri())
 }
 
-fn cd_relative_prompt() {
-    todo!()
+fn cd_relative_prompt(path: &PathBuf) {
+    let mut path_str = path.display().to_string();
+    if path_str.starts_with("./") {
+        path_str = path_str.strip_prefix(".").unwrap().to_string();
+    }
+    let current_path = get_current_dri();
+    let final_path_str = current_path + &path_str;
+    cd_absolute_prompt(&PathBuf::from(final_path_str));
 }
 
 fn cd_absolute_prompt(path: &PathBuf) {
     if path.is_dir() {
-        set_current_dri(Some(path));
+        set_current_dri(path);
     } else {
         println!("cd: {}: No such file or directory", path.display());
     }
@@ -113,7 +107,7 @@ fn cd_prompt(path_str: &str) {
     let path_type: PathType = (&path).into();
     match path_type {
         PathType::Absolute => cd_absolute_prompt(&path),
-        PathType::Relative => cd_relative_prompt(),
+        PathType::Relative => cd_relative_prompt(&path),
     }
 }
 
@@ -149,7 +143,6 @@ fn match_command(input: Vec<&str>) {
 }
 
 fn main() {
-    set_current_dri(None);
     loop {
         print!("$ ");
         io::stdout().flush().unwrap();
