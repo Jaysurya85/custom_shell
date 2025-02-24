@@ -88,6 +88,8 @@ fn cd_relative_prompt(path: &PathBuf) {
     let mut path_str = path.display().to_string();
     if path_str.starts_with("./") {
         path_str = path_str.strip_prefix(".").unwrap().to_string();
+    } else {
+        path_str = String::from("/") + &path_str;
     }
     let current_path = get_current_dri();
     let final_path_str = current_path + &path_str;
