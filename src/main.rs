@@ -74,7 +74,9 @@ fn type_prompt(command_str: &str) {
             println!("{} is a shell builtin", command_str)
         }
         InternalCommand::Executable => {
-            println!("command str is {}", command_str);
+            if command_str == "my_exe" {
+                println!("command str is {}", command_str);
+            }
             if let Some(path) = find_executable_in_path(&command_str) {
                 println!("{} is {}", command_str, path.display());
             } else {
