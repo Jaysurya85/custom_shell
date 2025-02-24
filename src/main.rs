@@ -74,6 +74,7 @@ fn type_prompt(command_str: &str) {
             println!("{} is a shell builtin", command_str)
         }
         InternalCommand::Executable => {
+            println!("command str is {}", command_str);
             if let Some(path) = find_executable_in_path(&command_str) {
                 println!("{} is {}", command_str, path.display());
             } else {
@@ -84,8 +85,7 @@ fn type_prompt(command_str: &str) {
 }
 
 fn executable_prompt(command: &str, argument_str: &str) {
-    if let Some(path) = find_executable_in_path(&command) {
-        println!("path for {} is {}", command, path.display());
+    if let Some(_path) = find_executable_in_path(&command) {
         let arguments = argument_str.split_whitespace().collect::<Vec<_>>();
         let output = Command::new(command)
             .args(&arguments)
