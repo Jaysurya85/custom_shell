@@ -103,8 +103,9 @@ fn cd_relative_prompt() {
 fn cd_absolute_prompt(path: &PathBuf) {
     if path.is_dir() {
         set_current_dri(Some(path));
+    } else {
+        println!("cd: {}: No such file or directory", path.display());
     }
-    println!("cd: {}: No such file or directory", path.display());
 }
 
 fn cd_prompt(path_str: &str) {
