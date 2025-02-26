@@ -1,16 +1,25 @@
 use pathsearch::find_executable_in_path;
 use std::env;
-use std::io::{self, Write};
+use std::io::{self, stdout, Write};
 use std::path::PathBuf;
-use std::process::Command;
+use std::process::{exit, Command};
 
-enum InternalCommand {
+enum InternalCommandType {
     Type,
     Echo,
     Pwd,
     Exit,
     Cd,
     Executable,
+}
+
+enum InternalCommand {
+    Type(String),
+    Echo(String),
+    Pwd,
+    Exit(i32),
+    Cd(String),
+    Executable(String, String),
 }
 
 enum PathType {
@@ -33,15 +42,38 @@ impl From<&PathBuf> for PathType {
     }
 }
 
-impl From<&str> for InternalCommand {
+impl From<String> for InternalCommand {
+    fn from(value: String) -> Self {
+        let value_list: Vec<&str> = value.split_whitespace().collect();
+        if let Some(&command_str) = value_list.get(0) {
+            let remaining = value_list[1..].to_vec().join(" ");
+            let command_type: InternalCommandType = command_str.into();
+            match command_type {
+                InternalCommandType::Type => InternalCommand::Type(remaining),
+                InternalCommandType::Echo => InternalCommand::Echo(remaining),
+                InternalCommandType::Pwd => InternalCommand::Pwd,
+                InternalCommandType::Exit => {
+                    InternalCommand::Exit(remaining.parse().expect("Not a number"))
+                }
+                InternalCommandType::Cd => InternalCommand::Cd(remaining),
+                InternalCommandType::Executable => {
+                    InternalCommand::Executable(command_str.to_string(), remaining)
+                }
+            }
+        } else {
+            InternalCommand::Executable(String::new(), String::new())
+        }
+    }
+}
+impl From<&str> for InternalCommandType {
     fn from(value: &str) -> Self {
         match value {
-            "type" => InternalCommand::Type,
-            "echo" => InternalCommand::Echo,
-            "pwd" => InternalCommand::Pwd,
-            "cd" => InternalCommand::Cd,
-            "exit" => InternalCommand::Exit,
-            _ => InternalCommand::Executable,
+            "type" => InternalCommandType::Type,
+            "echo" => InternalCommandType::Echo,
+            "pwd" => InternalCommandType::Pwd,
+            "cd" => InternalCommandType::Cd,
+            "exit" => InternalCommandType::Exit,
+            _ => InternalCommandType::Executable,
         }
     }
 }
@@ -64,16 +96,16 @@ fn echo_prompt(message: &str) {
 }
 
 fn type_prompt(command_str: &str) {
-    let command: InternalCommand = command_str.into();
+    let command: InternalCommandType = command_str.into();
     match command {
-        InternalCommand::Echo
-        | InternalCommand::Type
-        | InternalCommand::Pwd
-        | InternalCommand::Cd
-        | InternalCommand::Exit => {
+        InternalCommandType::Echo
+        | InternalCommandType::Type
+        | InternalCommandType::Pwd
+        | InternalCommandType::Cd
+        | InternalCommandType::Exit => {
             println!("{} is a shell builtin", command_str)
         }
-        InternalCommand::Executable => {
+        InternalCommandType::Executable => {
             // if command_str == "my_exe" {
             //     println!("command str is {}", command_str);
             // }
@@ -138,21 +170,18 @@ fn cd_prompt(path_str: &str) {
         PathType::Absolute => cd_absolute_prompt(&path),
         PathType::Relative => cd_relative_prompt(&path),
         PathType::Home => cd_home_prompt(),
-    }
+    };
 }
 
-fn match_command(input: Vec<&str>) {
-    if let Some(&command_str) = input.get(0) {
-        let remaining = input[1..].to_vec().join(" ");
-        let command: InternalCommand = command_str.into();
-        match command {
-            InternalCommand::Echo => echo_prompt(&remaining),
-            InternalCommand::Type => type_prompt(&remaining),
-            InternalCommand::Pwd => pwd_prompt(),
-            InternalCommand::Cd => cd_prompt(&remaining),
-            InternalCommand::Exit => (),
-            InternalCommand::Executable => executable_prompt(&command_str, &remaining),
-        }
+fn match_command(input: String) {
+    let command: InternalCommand = input.into();
+    match command {
+        InternalCommand::Echo(arguments) => echo_prompt(&arguments),
+        InternalCommand::Type(arguments) => type_prompt(&arguments),
+        InternalCommand::Pwd => pwd_prompt(),
+        InternalCommand::Cd(arguments) => cd_prompt(&arguments),
+        InternalCommand::Exit(arguments) => exit(arguments),
+        InternalCommand::Executable(command, arguments) => executable_prompt(&command, &arguments),
     }
 }
 
@@ -165,8 +194,8 @@ fn main() {
         stdin.read_line(&mut input).unwrap();
         input = input.trim().to_string();
         let input_list = input.split_whitespace().collect();
-        if input.eq("exit 0") {
-            return;
+        if input.eq("") {
+            continue;
         }
         match_command(input_list);
     }
